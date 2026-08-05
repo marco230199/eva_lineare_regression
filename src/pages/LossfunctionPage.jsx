@@ -207,11 +207,9 @@ export default function LossfunctionPage() {
                 Wähle jetzt den Datensatz „3 Punkte“ aus. Stelle als Regressionsgerade die Gerade <InlineMath math={String.raw`y = 0{,}5x + 1`} /> und danach die Gerade <InlineMath math={String.raw`y = 0{,}6x + 3`} /> ein. Beurteile, welche der beiden Geraden besser passt.
               </li>
               <li style={{ marginBottom: "6px" }}>
-                Optional:
-                <div style={{ color: "#8b949e", fontStyle: "italic", marginTop: "4px" }}>Klicke jetzt auf „Lossfunktion anzeigen“. Das ist die Formel, mit der ausgerechnet wird, wie gut die Gerade durch die Punkte gelegt wurde. Erkläre diese Formel mithilfe des Graphen.</div>
+                Klicke jetzt auf „Lossfunktion anzeigen“. Das ist die Formel, mit der ausgerechnet wird, wie gut die Gerade durch die Punkte gelegt wurde. Erkläre diese Formel mithilfe des Graphen.
               </li>
               <li style={{ marginBottom: "6px" }}>
-                Optional:
                 Gehe wieder zum Datensatz „3 Punkte“ und stelle nacheinander die beiden oben angegebenen Geraden ein. Berechne jeweils den Verlust <InlineMath math={String.raw`L`} /> für beide Geraden, indem du die Abstände der Punkte zu den Geraden am Graphen abschätzt und in die Formel für <InlineMath math={String.raw`L`} /> einsetzt.
               </li>
               <li style={{ marginBottom: "6px" }}>
@@ -219,8 +217,8 @@ export default function LossfunctionPage() {
                 Berechne den Wert der Lossfunktion <InlineMath math={String.raw`L`} /> für beide Geraden, indem du die Formel für <InlineMath math={String.raw`L`} /> direkt für die drei angegebenen Punkte anwendest.
               </li>
               <li>
-                Zusatzaufgabe:
-                <div style={{ color: "#8b949e", fontStyle: "italic", marginTop: "4px" }}>Überlege dir einen Grund, warum die Abstände der Punkte zu der Geraden quadriert werden.</div>
+                Optional:
+                <div style={{ color: "#8b949e", fontStyle: "italic", marginTop: "4px" }}>Die Abstände der Datenpunkte zur Ausgleichsgeraden werden quadriert. Überlege dir Gründe, sowie Vor- und Nachteile davon.</div>
               </li>
             </ol>
           </section>
@@ -329,7 +327,7 @@ export default function LossfunctionPage() {
                 </g>
               ))}
 
-              {showLossFormula && datasetKey === "threePoints" &&
+              {(showLossFormula || showPointLabels) && datasetKey === "threePoints" &&
                 enrichedPoints.map((point, i) => (
                   <g key={`pred-${point.id}`}>
                     <circle
@@ -381,8 +379,8 @@ export default function LossfunctionPage() {
                       <div style={{ fontFamily: "monospace", fontSize: "20px", fontWeight: "bold", color: "#e6edf3" }}>{sseValue.toFixed(3)}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: "11px", color: "#3fb950" }}>Loss L optimale Gerade</div>
-                      <div style={{ fontFamily: "monospace", fontSize: "20px", fontWeight: "bold", color: "#e6edf3" }}>{regressionSseValue.toFixed(3)}</div>
+                      {/* <div style={{ fontSize: "11px", color: "#3fb950" }}>Loss L optimale Gerade</div> */}
+                      {/* <div style={{ fontFamily: "monospace", fontSize: "20px", fontWeight: "bold", color: "#e6edf3" }}>{regressionSseValue.toFixed(3)}</div> */}
                     </div>
                   </div>
                 </div>
@@ -391,7 +389,6 @@ export default function LossfunctionPage() {
               {showOptimalLine && (
                 <div style={{ backgroundColor: "#1f3a22", padding: "16px", borderRadius: "8px" }}>
                   <div style={{ fontSize: "12px", color: "#3fb950", marginBottom: "8px" }}>Berechnete optimale Gerade</div>
-                  <div style={{ fontFamily: "monospace", fontSize: "14px", color: "#e6edf3", marginBottom: "8px" }}>ŷ = {regression.slope.toFixed(2)}x {regression.intercept >= 0 ? "+" : "−"} {Math.abs(regression.intercept).toFixed(2)}</div>
                   <p style={{ fontSize: "12px", color: "#8b949e", margin: 0 }}>Die grün gestrichelte Linie minimiert die Summe der quadrierten Residuen.</p>
                 </div>
               )}
@@ -468,10 +465,6 @@ export default function LossfunctionPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "#0d1117", padding: "12px", borderRadius: "6px", fontSize: "13px" }}>
                   <span>Loss anzeigen</span>
                   <input type="checkbox" checked={showLoss} onChange={(e) => setShowLoss(e.target.checked)} style={{ cursor: "pointer" }} />
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "#0d1117", padding: "12px", borderRadius: "6px", fontSize: "13px" }}>
-                  <span>Optimale Gerade anzeigen</span>
-                  <input type="checkbox" checked={showOptimalLine} onChange={(e) => setShowOptimalLine(e.target.checked)} style={{ cursor: "pointer" }} />
                 </div>
               </div>
 

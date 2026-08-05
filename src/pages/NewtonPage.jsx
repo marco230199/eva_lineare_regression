@@ -4,6 +4,7 @@ import katex from "katex";
 const DEFAULT_VIEW = { xMin: -6, xMax: 6, yMin: -8, yMax: 8 };
 const EXAMPLES = [
   { label: "x³ − x − 2", fn: "x**3 - x - 2", startX: "2" },
+  { label: "x³ − 2x + 2", fn: "x**3 - 2*x + 2", startX: "1" },
   { label: "cos(x) − x", fn: "cos(x) - x", startX: "1" },
   { label: "x² − 2", fn: "x**2 - 2", startX: "2" },
   { label: "sin(x)", fn: "sin(x)", startX: "1" },
@@ -569,6 +570,8 @@ export default function NewtonPage() {
 
           <li>
             Verwende jetzt die Funktion <InlineMath math={String.raw`f(x) = x^3 - 2x + 2`} /> und starte das Newtonverfahren mit unterschiedlichen Startwerten <InlineMath math={String.raw`x_0`} />. Findet das Verfahren immer die Nullstellen der Funktion?
+            Verwende nun auch die anderen Beispielfunktionen und beobachte, für welche Startwerte das Newtonverfahren funktioniert und für 
+            welche es nicht funktioniert. 
           </li>
         </ol>
       </div>

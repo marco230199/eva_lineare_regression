@@ -292,7 +292,7 @@ export default function UploadPage() {
     <div style={{ minHeight: "100vh", backgroundColor: "#0d1117", padding: "24px", color: "#e6edf3", fontFamily: "'IBM Plex Mono', monospace" }}>
       <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
         <div style={{ marginBottom: "24px" }}>
-          <h1 style={{ fontSize: "28px", fontWeight: "bold", marginBottom: "8px" }}>Daten hochladen</h1>
+          <h1 style={{ fontSize: "28px", fontWeight: "bold", marginBottom: "8px" }}>Upload</h1>
         </div>
 
         <div style={{ border: "1px solid #30363d", borderRadius: "8px", padding: "16px", backgroundColor: "#161b22", marginBottom: "24px", textAlign: "left" }}>
@@ -411,7 +411,7 @@ export default function UploadPage() {
                   <div style={{ fontFamily: "monospace", fontSize: "18px", fontWeight: "bold", color: "#e6edf3" }}>ŷ = {formatNumber(activeSlope)}x {activeIntercept >= 0 ? "+" : "−"} {formatNumber(Math.abs(activeIntercept))}</div>
                 </div>
 
-                {showLoss && (
+                {/* {showLoss && (
                   <div style={{ backgroundColor: "#3d1f1a", padding: "16px", borderRadius: "8px", marginBottom: "12px" }}>
                     <div style={{ fontSize: "12px", color: "#f85149", marginBottom: "8px" }}>Loss deiner Gerade</div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
@@ -425,7 +425,7 @@ export default function UploadPage() {
                       </div>
                     </div>
                   </div>
-                )}
+                )} */}
 
                 {showOptimalLine && (
                   <div style={{ backgroundColor: "#1f3a22", padding: "16px", borderRadius: "8px" }}>
@@ -462,6 +462,7 @@ export default function UploadPage() {
                     <span>Gerade anzeigen</span>
                     <input type="checkbox" checked={showLine} onChange={(event) => setShowLine(event.target.checked)} style={{ cursor: "pointer" }} />
                   </div>
+                  {/*
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", backgroundColor: "#0d1117", padding: "12px", borderRadius: "6px", fontSize: "13px" }}>
                     <span>Residuen anzeigen</span>
                     <input type="checkbox" checked={showResiduals} onChange={(event) => setShowResiduals(event.target.checked)} style={{ cursor: "pointer" }} />
@@ -474,9 +475,10 @@ export default function UploadPage() {
                     <span>Optimale Gerade anzeigen</span>
                     <input type="checkbox" checked={showOptimalLine} onChange={(event) => setShowOptimalLine(event.target.checked)} style={{ cursor: "pointer" }} />
                   </div>
+                  */}
                 </div>
 
-                <button onClick={setLineToOptimal} disabled={points.length < 2} style={{ width: "100%", padding: "10px 16px", backgroundColor: points.length < 2 ? "#30363d" : "#1f6feb", color: "#e6edf3", border: "none", borderRadius: "6px", cursor: points.length < 2 ? "not-allowed" : "pointer", fontSize: "13px", fontWeight: "600" }}>Optimale Gerade übernehmen</button>
+                {/* <button onClick={setLineToOptimal} disabled={points.length < 2} style={{ width: "100%", padding: "10px 16px", backgroundColor: points.length < 2 ? "#30363d" : "#1f6feb", color: "#e6edf3", border: "none", borderRadius: "6px", cursor: points.length < 2 ? "not-allowed" : "pointer", fontSize: "13px", fontWeight: "600" }}>Optimale Gerade übernehmen</button> */}
               </div>
 
               <div style={{ border: "1px solid #30363d", borderRadius: "8px", padding: "16px", backgroundColor: "#161b22", color: "#8b949e", fontSize: "12px", textAlign: "left", lineHeight: 1.5 }}>

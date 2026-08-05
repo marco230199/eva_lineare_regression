@@ -176,7 +176,7 @@ export default function LossfunctionPage() {
             <h2 style={{ fontSize: "18px", fontWeight: "600", color: "#e6edf3", margin: "0 0 10px" }}>Lernaufgaben</h2>
             <ol style={{ margin: 0, paddingLeft: "22px" }}>
               <li style={{ marginBottom: "6px" }}>
-                Gegeben sind die folgenden Datenpunkte: <InlineMath math={String.raw`(1,2), (2,3), (3,5)`} />. Für die Regressionsgerade sei bekannt, dass für den y-Achsenabschnitt <InlineMath math={String.raw`t = \frac{1}{3}`} /> gilt. Also: <InlineMath math={String.raw`y = mx + \frac{1}{3}`} />. Versuche mithilfe des Datensatzes „Manuell" die optimale Steigung <InlineMath math={String.raw`m`} /> zu bestimmen.
+                Gegeben sind die folgenden Datenpunkte: <InlineMath math={String.raw`(1,2), (2,3), (3,5)`} />. Für die Regressionsgerade sei bekannt, dass für den y-Achsenabschnitt <InlineMath math={String.raw`t = 13`} /> gilt. Also: <InlineMath math={String.raw`y = mx + 13`} />. Versuche mithilfe des Datensatzes „Manuell" die optimale Steigung <InlineMath math={String.raw`m`} /> zu bestimmen.
               </li>
               <li style={{ marginBottom: "6px" }}>
                 Stelle jetzt einen Term für die Lossfunktion <InlineMath math={String.raw`L`} /> in Abhängigkeit von <InlineMath math={String.raw`m`} /> für diese Situation auf.
@@ -185,14 +185,9 @@ export default function LossfunctionPage() {
                 Berechne den Wert von <InlineMath math={String.raw`m`} />, für den die Lossfunktion <InlineMath math={String.raw`L`} /> minimal ist.
                 <div style={{ color: "#8b949e", fontStyle: "italic", marginTop: "4px" }}>Hinweis: Erinnere dich, was du über das Bestimmen von Extremstellen von Funktionen gelernt hast.</div>
               </li>
-              <li style={{ marginBottom: "6px" }}>
+              <li>
                 Gib mithilfe deines Ergebnisses die optimale Regressionsgerade an und vergleiche mit der Simulation.
-              </li>
-              <li>
-                Erstelle eine Schritt-für-Schritt-Anleitung, wie also die optimale Regressionsgerade berechnet wird.
-              </li>
-              <li>
-                (Optional) Bearbeite das Blatt ,,Lossfunktion optimieren mit zwei Unbekannten''
+                <div style={{ color: "#8b949e", fontStyle: "italic", marginTop: "4px" }}>Erstelle eine Schritt-für-Schritt-Anleitung, wie also die optimale Regressionsgerade berechnet wird.</div>
               </li>
             </ol>
           </section>
@@ -327,8 +322,8 @@ export default function LossfunctionPage() {
                       <div style={{ fontFamily: "monospace", fontSize: "20px", fontWeight: "bold", color: "#e6edf3" }}>{sseValue.toFixed(3)}</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: "11px", color: "#3fb950" }}>Loss optimale Gerade</div>
-                      <div style={{ fontFamily: "monospace", fontSize: "20px", fontWeight: "bold", color: "#e6edf3" }}>{regressionSseValue.toFixed(3)}</div>
+                      {/* <div style={{ fontSize: "11px", color: "#3fb950" }}>Loss optimale Gerade</div>
+                      <div style={{ fontFamily: "monospace", fontSize: "20px", fontWeight: "bold", color: "#e6edf3" }}>{regressionSseValue.toFixed(3)}</div> */}
                     </div>
                   </div>
                 </div>
