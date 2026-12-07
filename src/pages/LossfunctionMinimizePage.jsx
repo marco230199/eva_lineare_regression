@@ -176,7 +176,7 @@ export default function LossfunctionPage() {
             <h2 style={{ fontSize: "18px", fontWeight: "600", color: "#e6edf3", margin: "0 0 10px" }}>Lernaufgaben</h2>
             <ol style={{ margin: 0, paddingLeft: "22px" }}>
               <li style={{ marginBottom: "6px" }}>
-                Gegeben sind die folgenden Datenpunkte: <InlineMath math={String.raw`(1,2), (2,3), (3,5)`} />. Für die Regressionsgerade sei bekannt, dass für den y-Achsenabschnitt <InlineMath math={String.raw`t = 13`} /> gilt. Also: <InlineMath math={String.raw`y = mx + 13`} />. Versuche mithilfe des Datensatzes „Manuell" die optimale Steigung <InlineMath math={String.raw`m`} /> zu bestimmen.
+                Gegeben sind die folgenden Datenpunkte: <InlineMath math={String.raw`(1,2), (2,3), (3,5)`} />. Für die Regressionsgerade sei bekannt, dass für den y-Achsenabschnitt <InlineMath math={String.raw`t = \tfrac{1}{3}`} /> gilt. Also: <InlineMath math={String.raw`y = mx + \tfrac{1}{3}`} />. Versuche mithilfe des Datensatzes „Manuell" die optimale Steigung <InlineMath math={String.raw`m`} /> zu bestimmen.
               </li>
               <li style={{ marginBottom: "6px" }}>
                 Stelle jetzt einen Term für die Lossfunktion <InlineMath math={String.raw`L`} /> in Abhängigkeit von <InlineMath math={String.raw`m`} /> für diese Situation auf.

@@ -549,7 +549,7 @@ export default function NewtonPage() {
 
         <ol style={{ margin: 0, paddingLeft: "22px" }}>
           <li style={{ marginBottom: "8px" }}>
-            Berechne die Nullstellen der Funktion <InlineMath math={String.raw`f(x) = \frac{1}{3}x^3 - x^2 - \frac{1}{3}`} />. Was fällt dir auf?
+            Berechne die Nullstelle der Funktion <InlineMath math={String.raw`f(x) = \frac{1}{3}x^3 - x^2 - \frac{1}{3}`} />. Was fällt dir auf?
           </li>
 
           <li style={{ marginBottom: "8px" }}>
@@ -565,7 +565,7 @@ export default function NewtonPage() {
           </li>
 
           <li style={{ marginBottom: "8px" }}>
-            Wende das Newtonverfahren zweimal an, um die Nullstellen der Funktion <InlineMath math={String.raw`f(x) = \frac{1}{3}x^3 - x^2 - \frac{1}{3}`} /> anzunähern. Du kannst den Button „Rechnung anzeigen“ oder die Tabelle unterhalb des Graphen verwenden, um deine Ergebnisse schrittweise zu überprüfen.
+            Wende das Newtonverfahren zweimal an, um die Nullstelle der Funktion <InlineMath math={String.raw`f(x) = \frac{1}{3}x^3 - x^2 - \frac{1}{3}`} /> anzunähern. Du kannst den Button „Rechnung anzeigen“ oder die Tabelle unterhalb des Graphen verwenden, um deine Ergebnisse schrittweise zu überprüfen.
           </li>
 
           <li>
