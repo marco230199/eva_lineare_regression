@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { clamp, round2 } from "../lib/funcs";
 import { linearRegression } from "../lib/math";
 
 const SVG_WIDTH = 760;
@@ -109,6 +108,36 @@ function formatNumber(value, digits = 4) {
   return value.toFixed(digits);
 }
 
+function formatParameter(value) {
+  if (!Number.isFinite(value)) return "-";
+  if (value === 0) return "0";
+  if (Math.abs(value) >= 1e6 || Math.abs(value) < 1e-4) return value.toExponential(3);
+  return String(Number(value.toPrecision(4)));
+}
+
+function NumberField({ value, onCommit }) {
+  const [draft, setDraft] = useState(null);
+
+  function commit() {
+    const number = parseNumber(draft);
+    if (Number.isFinite(number)) onCommit(number);
+    setDraft(null);
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      value={draft ?? formatParameter(value)}
+      onFocus={(event) => { setDraft(formatParameter(value)); event.target.select(); }}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => { if (event.key === "Enter") event.target.blur(); }}
+      style={{ width: "110px", padding: "4px 8px", backgroundColor: "#21262d", color: "#e6edf3", border: "1px solid #30363d", borderRadius: "12px", fontFamily: "'IBM Plex Mono', monospace", fontSize: "12px", textAlign: "right" }}
+    />
+  );
+}
+
 function niceTickStep(range) {
   if (!Number.isFinite(range) || range <= 0) return 1;
   const raw = range / 5;
@@ -161,8 +190,12 @@ export default function UploadPage() {
   const [hasHeader, setHasHeader] = useState(true);
   const [xKey, setXKey] = useState("");
   const [yKey, setYKey] = useState("");
-  const [slope, setSlope] = useState(0.8);
-  const [intercept, setIntercept] = useState(1);
+  // Die Gerade wird intern über die Steigung und ihren Wert in der Mitte des
+  // sichtbaren x-Bereichs gespeichert. So dreht der m-Regler die Gerade um die
+  // Bildmitte statt um x = 0, das bei Daten wie Jahreszahlen weit außerhalb liegt.
+  // null = Startwert (waagrechte Gerade durch die Bildmitte).
+  const [slope, setSlope] = useState(null);
+  const [pivotY, setPivotY] = useState(null);
   const [showLine, setShowLine] = useState(true);
   const [showResiduals, setShowResiduals] = useState(false);
   const [showLoss, setShowLoss] = useState(true);
@@ -223,27 +256,25 @@ export default function UploadPage() {
   const xTicks = useMemo(() => createTicks(xMin, xMax), [xMin, xMax]);
   const yTicks = useMemo(() => createTicks(yMin, yMax), [yMin, yMax]);
 
-  const dataSlope =
-  points.length > 1
-    ? (yMax - yMin) / Math.max(1e-9, xMax - xMin)
-    : 1;
+  // Steigung, bei der die Gerade quer über das ganze Diagramm läuft
+  const dataSlope = (yMax - yMin) / Math.max(1e-9, xMax - xMin);
+  const pivotX = (xMin + xMax) / 2;
 
-  // typischerweise sinnvolle Steigungen
-  const slopeSpan =
-    Math.max(
-      Math.abs(dataSlope) * 20,
-      Math.abs(regression.slope) * 10,
-      0.01
-    );
+  const activeSlope = slope ?? 0;
+  const activePivotY = pivotY ?? (yMin + yMax) / 2;
+  const activeIntercept = activePivotY - activeSlope * pivotX;
 
-  const slopeMin = regression.slope - slopeSpan;
-  const slopeMax = regression.slope + slopeSpan;
-  const interceptSpan = Math.max(yMax - yMin, 1) * 0.9;
-  const interceptMin = regression.intercept - interceptSpan;
-  const interceptMax = regression.intercept + interceptSpan;
+  // Regler für m: von "steil fallend" bis "steil steigend", symmetrisch um 0,
+  // damit die Reglermitte nicht die Lösung verrät.
+  const slopeSpan = Math.max(Math.abs(dataSlope) * 2, Math.abs(regression.slope) * 1.5);
+  const slopeMin = Math.min(-slopeSpan, activeSlope);
+  const slopeMax = Math.max(slopeSpan, activeSlope);
+  const slopeStep = (slopeMax - slopeMin) / 2000;
 
-  const activeSlope = clamp(slope, slopeMin, slopeMax);
-  const activeIntercept = clamp(intercept, interceptMin, interceptMax);
+  // Regler für t: verschiebt die Gerade senkrecht über den sichtbaren y-Bereich.
+  const pivotMin = Math.min(yMin, activePivotY);
+  const pivotMax = Math.max(yMax, activePivotY);
+  const pivotStep = (pivotMax - pivotMin) / 2000;
 
   const enrichedPoints = useMemo(
     () => points.map((point) => {
@@ -278,14 +309,31 @@ export default function UploadPage() {
     const file = event.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
+    resetLine();
     const reader = new FileReader();
     reader.onload = () => setRawCsv(String(reader.result ?? ""));
     reader.readAsText(file);
   }
 
+  function resetLine() {
+    setSlope(null);
+    setPivotY(null);
+  }
+
+  // Eingetippte Steigung: t bleibt gleich, die Gerade dreht sich um (0 | t).
+  function commitSlope(value) {
+    setSlope(value);
+    setPivotY(activeIntercept + value * pivotX);
+  }
+
+  function commitIntercept(value) {
+    setSlope(activeSlope);
+    setPivotY(value + activeSlope * pivotX);
+  }
+
   function setLineToOptimal() {
-    setSlope(round2(regression.slope));
-    setIntercept(round2(regression.intercept));
+    setSlope(regression.slope);
+    setPivotY(regression.intercept + regression.slope * pivotX);
   }
 
   return (
@@ -323,13 +371,13 @@ export default function UploadPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: "16px", alignItems: "end", marginTop: "16px" }}>
               <label style={{ fontSize: "13px", fontWeight: "600", display: "block" }}>
                 x-Achse
-                <select value={selectedXKey} onChange={(event) => setXKey(event.target.value)} style={{ width: "100%", marginTop: "8px", padding: "8px 12px", backgroundColor: "#0d1117", color: "#e6edf3", border: "1px solid #30363d", borderRadius: "6px", fontFamily: "'IBM Plex Mono', monospace", fontSize: "13px" }}>
+                <select value={selectedXKey} onChange={(event) => { setXKey(event.target.value); resetLine(); }} style={{ width: "100%", marginTop: "8px", padding: "8px 12px", backgroundColor: "#0d1117", color: "#e6edf3", border: "1px solid #30363d", borderRadius: "6px", fontFamily: "'IBM Plex Mono', monospace", fontSize: "13px" }}>
                   {headers.map((header) => <option key={`x-${header}`} value={header}>{header}</option>)}
                 </select>
               </label>
               <label style={{ fontSize: "13px", fontWeight: "600", display: "block" }}>
                 y-Achse
-                <select value={selectedYKey} onChange={(event) => setYKey(event.target.value)} style={{ width: "100%", marginTop: "8px", padding: "8px 12px", backgroundColor: "#0d1117", color: "#e6edf3", border: "1px solid #30363d", borderRadius: "6px", fontFamily: "'IBM Plex Mono', monospace", fontSize: "13px" }}>
+                <select value={selectedYKey} onChange={(event) => { setYKey(event.target.value); resetLine(); }} style={{ width: "100%", marginTop: "8px", padding: "8px 12px", backgroundColor: "#0d1117", color: "#e6edf3", border: "1px solid #30363d", borderRadius: "6px", fontFamily: "'IBM Plex Mono', monospace", fontSize: "13px" }}>
                   {headers.map((header) => <option key={`y-${header}`} value={header}>{header}</option>)}
                 </select>
               </label>
@@ -358,7 +406,7 @@ export default function UploadPage() {
                   {yTicks.map((tick) => (
                     <g key={`y-${tick}`} transform={`translate(${CHART_MARGIN.left}, ${yScale(tick)})`}>
                       <line x2="-7" stroke="#30363d" />
-                      <text x="-14" y="4" textAnchor="end" fill="#8b949e" fontSize="12">{formatNumber(tick)}</text>
+                      <text x="-14" y="4" textAnchor="end" fill="#8b949e" fontSize="12">{formatParameter(tick)}</text>
                     </g>
                   ))}
                   <text x="18" y={SVG_HEIGHT / 2} textAnchor="middle" fill="#8b949e" fontSize="12" transform={`rotate(-90 18 ${SVG_HEIGHT / 2})`}>{selectedYKey}</text>
@@ -369,7 +417,7 @@ export default function UploadPage() {
                   {xTicks.map((tick) => (
                     <g key={`x-${tick}`} transform={`translate(${xScale(tick)}, ${SVG_HEIGHT - CHART_MARGIN.bottom})`}>
                       <line y2="7" stroke="#30363d" />
-                      <text y="26" textAnchor="middle" fill="#8b949e" fontSize="12">{formatNumber(tick)}</text>
+                      <text y="26" textAnchor="middle" fill="#8b949e" fontSize="12">{formatParameter(tick)}</text>
                     </g>
                   ))}
                   <text x={SVG_WIDTH / 2} y={SVG_HEIGHT - 10} textAnchor="middle" fill="#8b949e" fontSize="12">{selectedXKey}</text>
@@ -408,7 +456,7 @@ export default function UploadPage() {
                 <div style={{ fontSize: "16px", fontWeight: "600", marginBottom: "16px" }}>Werte</div>
                 <div style={{ backgroundColor: "#1f3a5f", padding: "16px", borderRadius: "8px", marginBottom: "12px" }}>
                   <div style={{ fontSize: "12px", color: "#79c0ff", marginBottom: "4px" }}>Deine Gerade</div>
-                  <div style={{ fontFamily: "monospace", fontSize: "18px", fontWeight: "bold", color: "#e6edf3" }}>ŷ = {formatNumber(activeSlope)}x {activeIntercept >= 0 ? "+" : "−"} {formatNumber(Math.abs(activeIntercept))}</div>
+                  <div style={{ fontFamily: "monospace", fontSize: "18px", fontWeight: "bold", color: "#e6edf3" }}>ŷ = {formatParameter(activeSlope)}x {activeIntercept >= 0 ? "+" : "−"} {formatParameter(Math.abs(activeIntercept))}</div>
                 </div>
 
                 {/* {showLoss && (
@@ -444,17 +492,20 @@ export default function UploadPage() {
                 <div style={{ marginBottom: "16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "13px", fontWeight: "600" }}>
                     <label>Steigung m</label>
-                    <span style={{ backgroundColor: "#21262d", padding: "4px 12px", borderRadius: "12px", fontSize: "12px" }}>{formatNumber(activeSlope)}</span>
+                    <NumberField value={activeSlope} onCommit={commitSlope} />
                   </div>
-                  <input type="range" min={slopeMin} max={slopeMax} step={(slopeMax - slopeMin) / 20000} value={activeSlope} onChange={(event) => setSlope(parseFloat(event.target.value))} style={{ width: "100%" }} />
+                  <input type="range" min={slopeMin} max={slopeMax} step={slopeStep} value={activeSlope} onChange={(event) => { setSlope(parseFloat(event.target.value)); setPivotY(activePivotY); }} style={{ width: "100%" }} />
                 </div>
 
                 <div style={{ marginBottom: "16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "13px", fontWeight: "600" }}>
                     <label>y-Achsenabschnitt t</label>
-                    <span style={{ backgroundColor: "#21262d", padding: "4px 12px", borderRadius: "12px", fontSize: "12px" }}>{formatNumber(activeIntercept)}</span>
+                    <NumberField value={activeIntercept} onCommit={commitIntercept} />
                   </div>
-                  <input type="range" min={interceptMin} max={interceptMax} step={Math.max((interceptMax - interceptMin) / 4000, 0.005)} value={activeIntercept} onChange={(event) => setIntercept(parseFloat(event.target.value))} style={{ width: "100%" }} />
+                  <input type="range" min={pivotMin} max={pivotMax} step={pivotStep} value={activePivotY} onChange={(event) => { setSlope(activeSlope); setPivotY(parseFloat(event.target.value)); }} style={{ width: "100%" }} />
+                  <div style={{ color: "#8b949e", fontSize: "11px", marginTop: "6px", textAlign: "left", lineHeight: 1.4 }}>
+                    Der m-Regler dreht die Gerade um die Mitte des Diagramms. Dabei ändert sich auch t. Genaue Werte kannst du oben rechts eintippen.
+                  </div>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
