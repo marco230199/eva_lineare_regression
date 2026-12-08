@@ -10,6 +10,7 @@ const EXAMPLES = [
   { label: "sin(x)", fn: "sin(x)", startX: "1" },
   { label: "eˣ − 3", fn: "exp(x) - 3", startX: "1" },
   { label: "3ln(x) - 5", fn: "3*ln(x)-5", startX: "0.2" },
+  { label: "x·e⁻ˣ", fn: "x*exp(-x)", startX: "2" },
 ];
 
 const STEP_LABELS = ["Tangente durch Punkt P anlegen", "Nullstelle der Tangente bestimmen", "Nullstelle als neuen Startwert verwenden"];
