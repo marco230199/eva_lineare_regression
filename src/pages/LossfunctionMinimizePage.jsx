@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import katex from "katex";
 import { INITIAL_DATASETS } from "../data/initialDatasets";
+import { PointEditor } from "../components/PointEditor";
+import { editableBounds, editableTickStep } from "../lib/editable";
 import { clamp, round2 } from "../lib/funcs";
 import { linearRegression } from "../lib/math";
 
@@ -37,6 +39,7 @@ export default function LossfunctionPage() {
   const [showLoss, setShowLoss] = useState(true);
   const [showOptimalLine, setShowOptimalLine] = useState(false);
   const [draggedId, setDraggedId] = useState(null);
+  const [dragBounds, setDragBounds] = useState(null);
 
   const dataset = datasets[datasetKey];
   const points = dataset.points;
@@ -47,21 +50,29 @@ export default function LossfunctionPage() {
   const yMin = Math.min(...ys);
   const yMax = Math.max(...ys);
 
-  const plotXMin = 0;
-  const plotYMin = 0;
-  const plotXMax = Math.max(1, Math.ceil((xMax + xMax * 0.08) / niceTickStep(xMax)) * niceTickStep(xMax));
-  const plotYMax = Math.max(1, Math.ceil((yMax + yMax * 0.08) / niceTickStep(yMax)) * niceTickStep(yMax));
+  const autoBounds = dataset.editable
+    ? editableBounds(xs, ys)
+    : {
+        plotXMin: 0,
+        plotYMin: 0,
+        plotXMax: Math.max(1, Math.ceil((xMax + xMax * 0.08) / niceTickStep(xMax)) * niceTickStep(xMax)),
+        plotYMax: Math.max(1, Math.ceil((yMax + yMax * 0.08) / niceTickStep(yMax)) * niceTickStep(yMax)),
+      };
+  // Während des Ziehens bleibt der Ausschnitt fest, sonst springt der Punkt unter dem Mauszeiger weg.
+  const { plotXMin, plotXMax, plotYMin, plotYMax } = draggedId && dragBounds ? dragBounds : autoBounds;
   const plotWidth = SVG_WIDTH - CHART_MARGIN.left - CHART_MARGIN.right;
   const plotHeight = SVG_HEIGHT - CHART_MARGIN.top - CHART_MARGIN.bottom;
 
   const xScale = (x) => CHART_MARGIN.left + ((x - plotXMin) / (plotXMax - plotXMin)) * plotWidth;
   const yScale = (y) => SVG_HEIGHT - CHART_MARGIN.bottom - ((y - plotYMin) / (plotYMax - plotYMin)) * plotHeight;
 
-  const xStep = dataset.editable ? 1 : niceTickStep(plotXMax);
-  const explicitYStep = datasetKey === "threePoints" || dataset.editable ? 1 : null;
+  const xStep = dataset.editable ? editableTickStep(plotXMax - plotXMin) : niceTickStep(plotXMax);
+  const explicitYStep = dataset.editable ? editableTickStep(plotYMax - plotYMin) : datasetKey === "threePoints" ? 1 : null;
   const yStep = explicitYStep ?? niceTickStep(plotYMax);
-  const xTicks = Array.from({ length: Math.floor(plotXMax / xStep) + 1 }, (_, i) => i * xStep);
-  const yTicks = Array.from({ length: Math.floor(plotYMax / yStep) + 1 }, (_, i) => i * yStep);
+  const xFirstTick = Math.ceil(plotXMin / xStep) * xStep;
+  const yFirstTick = Math.ceil(plotYMin / yStep) * yStep;
+  const xTicks = Array.from({ length: Math.floor((plotXMax - xFirstTick) / xStep) + 1 }, (_, i) => xFirstTick + i * xStep);
+  const yTicks = Array.from({ length: Math.floor((plotYMax - yFirstTick) / yStep) + 1 }, (_, i) => yFirstTick + i * yStep);
 
   const regression = useMemo(() => linearRegression(points), [points]);
 
@@ -124,8 +135,9 @@ export default function LossfunctionPage() {
       plotYMin,
       plotYMax
     );
-    const nextX = Math.round(rawNextX);
-    const nextY = Math.round(rawNextY);
+    // auf halbe Einheiten einrasten
+    const nextX = Math.round(rawNextX * 2) / 2;
+    const nextY = Math.round(rawNextY * 2) / 2;
 
     setDatasets((current) => ({
       ...current,
@@ -136,6 +148,11 @@ export default function LossfunctionPage() {
     }));
   }
 
+  function endDrag() {
+    setDraggedId(null);
+    setDragBounds(null);
+  }
+
   function resetEditableDataset() {
     setDatasets((current) => ({
       ...current,
@@ -144,16 +161,14 @@ export default function LossfunctionPage() {
   }
 
   function updateEditablePointValue(id, field, value) {
-    const parsed = parseFloat(value);
-    if (Number.isNaN(parsed)) return;
-    const clamped = field === "x" ? clamp(parsed, plotXMin, plotXMax) : clamp(parsed, plotYMin, plotYMax);
+    if (!Number.isFinite(value)) return;
 
     setDatasets((current) => ({
       ...current,
       [datasetKey]: {
         ...current[datasetKey],
         points: current[datasetKey].points.map((point) =>
-          point.id === id ? { ...point, [field]: clamped } : point
+          point.id === id ? { ...point, [field]: value } : point
         ),
       },
     }));
@@ -198,12 +213,12 @@ export default function LossfunctionPage() {
             <div style={{ marginBottom: "16px", fontSize: "16px", fontWeight: "600" }}>Koordinatensystem</div>
             <svg
               viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-              style={{ width: "100%", height: "auto", backgroundColor: "#0d1117", borderRadius: "8px", cursor: dataset.editable ? "grab" : "default" }}
+              style={{ width: "100%", height: "auto", backgroundColor: "#0d1117", borderRadius: "8px", cursor: dataset.editable ? "grab" : "default", touchAction: dataset.editable ? "none" : "auto" }}
               onPointerMove={(event) => {
                 if (draggedId) updateEditablePoint(draggedId, event.clientX, event.clientY, event.currentTarget);
               }}
-              onPointerUp={() => setDraggedId(null)}
-              onPointerLeave={() => setDraggedId(null)}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
             >
               <rect x={CHART_MARGIN.left} y={CHART_MARGIN.top} width={SVG_WIDTH - CHART_MARGIN.left - CHART_MARGIN.right} height={SVG_HEIGHT - CHART_MARGIN.top - CHART_MARGIN.bottom} fill="#0d1117" />
 
@@ -287,6 +302,7 @@ export default function LossfunctionPage() {
                     onPointerDown={(event) => {
                       if (!dataset.editable) return;
                       event.currentTarget.setPointerCapture(event.pointerId);
+                      setDragBounds({ plotXMin, plotXMax, plotYMin, plotYMax });
                       setDraggedId(point.id);
                     }}
                   />
@@ -409,38 +425,7 @@ export default function LossfunctionPage() {
                 )}
               </div>
 
-              {dataset.editable && (
-                <div style={{ marginTop: "18px", padding: "16px", borderRadius: "8px", border: "1px solid #30363d", backgroundColor: "#0d1117" }}>
-                  <div style={{ fontSize: "14px", fontWeight: "600", marginBottom: "12px" }}>Datenpunkte direkt eingeben</div>
-                  <div style={{ display: "grid", gap: "12px" }}>
-                    {dataset.points.map((point, index) => (
-                      <div key={point.id} style={{ display: "grid", gridTemplateColumns: "54px 1fr 54px 1fr", gap: "8px", alignItems: "center" }}>
-                        <span style={{ color: "#8b949e", fontSize: "12px" }}>{`P${index + 1}`}</span>
-                        <label style={{ display: "grid", gap: "4px", fontSize: "12px", color: "#8b949e" }}>
-                          <span>x</span>
-                          <input
-                            type="number"
-                            value={point.x}
-                            step="0.1"
-                            onChange={(e) => updateEditablePointValue(point.id, "x", e.target.value)}
-                            style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #30363d", backgroundColor: "#0d1117", color: "#e6edf3", fontFamily: "'IBM Plex Mono', monospace", fontSize: "13px" }}
-                          />
-                        </label>
-                        <span style={{ color: "#8b949e", fontSize: "12px" }}>y</span>
-                        <label style={{ display: "grid", gap: "4px", fontSize: "12px", color: "#8b949e" }}>
-                          <input
-                            type="number"
-                            value={point.y}
-                            step="0.1"
-                            onChange={(e) => updateEditablePointValue(point.id, "y", e.target.value)}
-                            style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #30363d", backgroundColor: "#0d1117", color: "#e6edf3", fontFamily: "'IBM Plex Mono', monospace", fontSize: "13px" }}
-                          />
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {dataset.editable && <PointEditor points={dataset.points} onChange={updateEditablePointValue} />}
             </div>
 
           </div>
