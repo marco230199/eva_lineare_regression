@@ -13,6 +13,8 @@ const EXAMPLES = [
   { label: "5x·e⁻ˣ", fn: "5*x*exp(-x)", startX: "2" },
 ];
 
+const viewButtonStyle = { background: "#161b22cc", border: "1px solid #2d3f55", color: "#4a6080", lineHeight: 1, padding: "4px 10px", borderRadius: 6, cursor: "pointer", fontFamily: "inherit" };
+
 const STEP_LABELS = ["Tangente durch Punkt P anlegen", "Nullstelle der Tangente bestimmen", "Nullstelle als neuen Startwert verwenden"];
 
 function InlineMath({ math }) {
@@ -97,6 +99,26 @@ function fromCanvas(cx, cy, view, w, h) {
   return [x, y];
 }
 
+// Ereignisposition in Canvas-Koordinaten (die Canvas wird per CSS skaliert).
+function eventToCanvas(e, canvas) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height),
+  };
+}
+
+// Ausschnitt um den Canvas-Punkt (cx, cy) mit dem Faktor skalieren (> 1 = herauszoomen).
+function zoomView(v, cx, cy, factor, w, h) {
+  const [wx, wy] = fromCanvas(cx, cy, v, w, h);
+  return {
+    xMin: wx + (v.xMin - wx) * factor,
+    xMax: wx + (v.xMax - wx) * factor,
+    yMin: wy + (v.yMin - wy) * factor,
+    yMax: wy + (v.yMax - wy) * factor,
+  };
+}
+
 function niceStep(rough) {
   const exp = Math.floor(Math.log10(rough));
   const frac = rough / Math.pow(10, exp);
@@ -115,7 +137,10 @@ export default function NewtonPage() {
   const [subStep, setSubStep] = useState(0);
   const [iterIndex, setIterIndex] = useState(0);
   const [view, setView] = useState(DEFAULT_VIEW);
-  const [dragging, setDragging] = useState(null);
+  const [panning, setPanning] = useState(false);
+  const viewRef = useRef(DEFAULT_VIEW);
+  const pointersRef = useRef(new Map());
+  const gestureRef = useRef(null);
   const [animating, setAnimating] = useState(false);
   const [autoRun, setAutoRun] = useState(false);
   const [showStepLabels, setShowStepLabels] = useState(false);
@@ -393,52 +418,91 @@ export default function NewtonPage() {
     });
   }
 
-  const handleWheel = useCallback((e) => {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    const [wx, wy] = fromCanvas(mx, my, view, canvas.width, canvas.height);
-    const factor = e.deltaY > 0 ? 1.15 : 0.87;
-    setView((v) => ({
-      xMin: wx + (v.xMin - wx) * factor,
-      xMax: wx + (v.xMax - wx) * factor,
-      yMin: wy + (v.yMin - wy) * factor,
-      yMax: wy + (v.yMax - wy) * factor,
-    }));
+  useEffect(() => {
+    viewRef.current = view;
   }, [view]);
 
-  const handleMouseDown = useCallback((e) => {
+  function updateView(next) {
+    viewRef.current = next;
+    setView(next);
+  }
+
+  // Mausrad und Trackpad-Pinch (kommt als Wheel-Ereignis mit ctrlKey).
+  // Als nicht-passiver Listener, damit die Seite dabei nicht mitscrollt.
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    setDragging({ x: e.clientX - rect.left, y: e.clientY - rect.top, view });
-  }, [view]);
+    const onWheel = (e) => {
+      e.preventDefault();
+      const { x, y } = eventToCanvas(e, canvas);
+      const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      const factor = Math.exp(delta * (e.ctrlKey ? 0.01 : 0.0015));
+      const next = zoomView(viewRef.current, x, y, factor, canvas.width, canvas.height);
+      viewRef.current = next;
+      setView(next);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, []);
 
-  const handleMouseMove = useCallback((e) => {
-    if (!dragging) return;
+  // Ein Finger / Maus: verschieben. Zwei Finger: zoomen und verschieben.
+  // Bei jedem neu aufgesetzten oder abgehobenen Finger beginnt die Geste neu.
+  function restartGesture() {
+    const pts = [...pointersRef.current.values()];
+    if (pts.length === 0) {
+      gestureRef.current = null;
+      return;
+    }
+    const pinch = pts.length >= 2;
+    gestureRef.current = {
+      view: viewRef.current,
+      mid: pinch ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : pts[0],
+      dist: pinch ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
+    };
+  }
+
+  function handlePointerDown(e) {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const cx = e.clientX - rect.left;
-    const cy = e.clientY - rect.top;
-    const dx = cx - dragging.x;
-    const dy = cy - dragging.y;
-    const xRange = dragging.view.xMax - dragging.view.xMin;
-    const yRange = dragging.view.yMax - dragging.view.yMin;
-    const ddx = -(dx / canvas.width) * xRange;
-    const ddy = (dy / canvas.height) * yRange;
-    setView({
-      xMin: dragging.view.xMin + ddx,
-      xMax: dragging.view.xMax + ddx,
-      yMin: dragging.view.yMin + ddy,
-      yMax: dragging.view.yMax + ddy,
-    });
-  }, [dragging]);
+    canvas.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, eventToCanvas(e, canvas));
+    restartGesture();
+    setPanning(true);
+  }
 
-  const handleMouseUp = useCallback(() => setDragging(null), []);
+  function handlePointerMove(e) {
+    const canvas = canvasRef.current;
+    const g = gestureRef.current;
+    if (!canvas || !g || !pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, eventToCanvas(e, canvas));
+
+    const pts = [...pointersRef.current.values()];
+    const pinch = pts.length >= 2 && g.dist > 0;
+    const mid = pinch ? { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } : pts[0];
+    const scale = pinch ? g.dist / Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)) : 1;
+
+    // Der Punkt, der zu Beginn unter den Fingern lag, bleibt unter den Fingern.
+    const w = canvas.width;
+    const h = canvas.height;
+    const [wx, wy] = fromCanvas(g.mid.x, g.mid.y, g.view, w, h);
+    const xRange = (g.view.xMax - g.view.xMin) * scale;
+    const yRange = (g.view.yMax - g.view.yMin) * scale;
+    const xMin = wx - (mid.x / w) * xRange;
+    const yMax = wy + (mid.y / h) * yRange;
+    updateView({ xMin, xMax: xMin + xRange, yMin: yMax - yRange, yMax });
+  }
+
+  function handlePointerUp(e) {
+    pointersRef.current.delete(e.pointerId);
+    restartGesture();
+    if (pointersRef.current.size === 0) setPanning(false);
+  }
+
+  function zoomBy(factor) {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    updateView(zoomView(viewRef.current, canvas.width / 2, canvas.height / 2, factor, canvas.width, canvas.height));
+  }
 
   const handleFnChange = (val) => {
     setRawInput(val);
@@ -691,19 +755,23 @@ export default function NewtonPage() {
               ref={canvasRef}
               width={700}
               height={480}
-              style={{ display: "block", width: "100%", cursor: dragging ? "grabbing" : "grab" }}
-              onWheel={handleWheel}
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-              onMouseLeave={handleMouseUp}
+              style={{ display: "block", width: "100%", cursor: panning ? "grabbing" : "grab", touchAction: "none" }}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
             />
-            <button
-              style={{ position: "absolute", top: 10, right: 10, background: "#161b22cc", border: "1px solid #2d3f55", color: "#4a6080", fontSize: 11, padding: "4px 10px", borderRadius: 6, cursor: "pointer", fontFamily: "inherit" }}
-              onClick={() => setView(DEFAULT_VIEW)}
-            >
-              ⤢ Reset View
-            </button>
+            <div style={{ position: "absolute", top: 10, right: 10, display: "flex", gap: 6 }}>
+              <button style={{ ...viewButtonStyle, fontSize: 15 }} aria-label="Herauszoomen" onClick={() => zoomBy(1.25)}>
+                −
+              </button>
+              <button style={{ ...viewButtonStyle, fontSize: 15 }} aria-label="Hineinzoomen" onClick={() => zoomBy(0.8)}>
+                +
+              </button>
+              <button style={{ ...viewButtonStyle, fontSize: 11 }} onClick={() => updateView(DEFAULT_VIEW)}>
+                ⤢ Reset View
+              </button>
+            </div>
             {iterations.length > 0 && (
               <div style={{ position: "absolute", top: 10, left: 10, background: "#161b22cc", border: "1px solid #2d3f55", borderRadius: 6, padding: "4px 10px", fontSize: 11, color: "#38bdf8" }}>
                 Iter {iterIndex + 1} / {iterations.length}
