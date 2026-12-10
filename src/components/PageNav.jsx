@@ -3,7 +3,7 @@ import React from "react";
 export default function PageNav({ page, setPage, theme, toggleTheme }) {
   return (
     <div style={{ maxWidth: 720, margin: "0 auto 22px", display: "flex", gap: 8, flexWrap: "wrap", alignItems: 'center' }}>
-      <button className={page === "lr" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("gd")}>Lektion 1: Korrelation und Kausalität</button>
+      <button className={page === "gd" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("gd")}>Lektion 1: Korrelation und Kausalität</button>
       <button className={page === "loss" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("loss")}>Lektion 2: Lossfunktion</button>
       <button className={page === "lossM" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("lossM")}>Lektion 2: Lossfunktion minimieren</button>
       <button className={page === "newton" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("newton")}>Lektion 4: Newtonverfahren</button>
