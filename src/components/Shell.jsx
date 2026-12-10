@@ -29,6 +29,12 @@ export default function Shell({ children }) {
         .btn-blue { background: var(--accent); color: var(--text-h); border-color: var(--accent); }
         .btn:hover { opacity: 0.85; }
         .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        /* Laserpointer (lib/laser.js): Spur über allem, Fadenkreuz, roter Knopf */
+        #laserCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000; pointer-events: none; }
+        body.laser-an, body.laser-an canvas, body.laser-an svg { cursor: crosshair; }
+        body.laser-an { -webkit-user-select: none; user-select: none; }
+        .btn.laser-btn { background: transparent; color: #c62828; border-color: #c62828; }
+        .btn.laser-btn[aria-pressed="true"] { background: #c62828; color: #fff; }
         input, select {
           font-family: 'IBM Plex Mono', monospace;
         }
