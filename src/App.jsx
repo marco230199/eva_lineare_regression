@@ -7,6 +7,7 @@ import LossfunctionMinimizePage from "./pages/LossfunctionMinimizePage";
 import NewtonPage from "./pages/NewtonPage";
 import UploadPage from "./pages/UploadPage";
 import MachineLearningPage from "./pages/MachineLearningPage";
+import AbschlussaufgabePage from "./pages/AbschlussaufgabePage";
 
 function App() {
   const [page, setPage] = useState("gd");
@@ -29,7 +30,7 @@ function App() {
   return (
     <Shell>
       <PageNav page={page} setPage={setPage} theme={theme} toggleTheme={toggleTheme} />
-      {page === "gd" ? <LineareRegressionPage /> : page === "loss" ? <LossfunctionPage /> : page === "lossM" ? <LossfunctionMinimizePage /> : page === "newton" ? <NewtonPage /> : page === "ml" ? <MachineLearningPage /> : <UploadPage />}
+      {page === "gd" ? <LineareRegressionPage /> : page === "loss" ? <LossfunctionPage /> : page === "lossM" ? <LossfunctionMinimizePage /> : page === "newton" ? <NewtonPage /> : page === "final" ? <AbschlussaufgabePage /> : page === "ml" ? <MachineLearningPage /> : <UploadPage />}
     </Shell>
   );
 }

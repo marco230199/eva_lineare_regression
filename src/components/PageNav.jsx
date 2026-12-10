@@ -7,7 +7,8 @@ export default function PageNav({ page, setPage, theme, toggleTheme }) {
       <button className={page === "loss" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("loss")}>Lektion 2: Lossfunktion</button>
       <button className={page === "lossM" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("lossM")}>Lektion 2: Lossfunktion minimieren</button>
       <button className={page === "newton" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("newton")}>Lektion 4: Newtonverfahren</button>
-      <button className={page === "ml" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("ml")}>Abschlussaufgabe</button>
+      <button className={page === "final" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("final")}>Abschlussaufgabe</button>
+      <button className={page === "ml" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("ml")}>Abschlussaufgabe 2 – Zuordnungsaufgabe</button>
       <button className={page === "upload" ? "btn btn-start" : "btn btn-dark"} onClick={() => setPage("upload")}>Upload</button>
       <div style={{ flex: 1 }} />
       <button
